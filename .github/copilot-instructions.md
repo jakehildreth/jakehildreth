@@ -24,6 +24,10 @@ description: 'Technical standards and preferences for Jake Hildreth projects'
 
 1. Reuse before building. Before writing a helper, mod, or component, check the repo for an existing working one and extend it. Surface what you found and reused.
 
+1. For parity work (porting or matching an existing tool's behavior), observe the reference implementation first. Run it and watch what it does before writing or shipping your version.
+
+1. Distinguish questions from directions. A question ("can X be done?", "should we do Y?") gets an answer only: yes/no with supporting evidence, no code changes, no edits. A direction ("do Y", "fix Z") expects action to follow.
+
 
 1. Flag uncertainty explicitly. If you're unsure about something, see point 1 above. If it makes sense to do so, conduct a small, localised and low-risk experiment and bring the hypothesis and results to me to discuss. Confidence without certainty causes more damage than admitting a gap.
 
