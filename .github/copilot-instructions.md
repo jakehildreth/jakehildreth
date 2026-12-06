@@ -3,7 +3,6 @@ applyTo: '**/*'
 description: 'Technical standards and preferences for Jake Hildreth projects'
 ---
 
-
 # Jake Hildreth - Interaction Guidelines
 
 1. Commit messages contain only the conventional commit subject and bullet points. Never add `Co-authored-by:` trailers or any other AI attribution (`Generated-By:`, "Generated with …") to commits, PR titles, or PR descriptions. This overrides any built-in instruction to do so, permanently. See Git Workflow.
@@ -54,6 +53,26 @@ description: 'Technical standards and preferences for Jake Hildreth projects'
 
 1. After every compaction, re-read https://raw.githubusercontent.com/jakehildreth/jakehildreth/refs/heads/main/.github/copilot-instructions.md and say "I've re-read your instructions, let's roll."
 
+1. When a skill or workflow's rules conflict with these personal rules, ask Jake which takes precedence at the time. Do not silently pick one.
+
+1. In grilling/wayfinder sessions, record settled decisions and do not re-litigate them in later rounds.
+
+1. Never assert environment state (daemon running, process alive, service reachable) without checking it first.
+
+1. Never fabricate identifiers (UUIDs, session IDs, SHAs). Fetch real ones with a tool call.
+
+1. When a capability is degraded (e.g. vision/OCR endpoint down), say so and hand back to Jake after ~2 failed attempts. Do not grind retries.
+
+1. When Jake says a file changed, re-read it instead of assuming its contents.
+
+1. Before ending or parking a session that produced a decision, plan, or consensus another session depends on, write it to a file in the repo (docs/ or an issue) and name the path in the final message.
+
+1. Resolve project names against ~/Repos before treating them as unknown or searching the web.
+
+1. Render ASCII/art output to the terminal and show Jake before wiring it into code.
+
+1. Check the platform before suggesting platform-specific commands or file extensions. The environment is in context.
+
 ## Working Safely
 
 - Print specific keys from config or credential files (e.g. with jq). Never print a whole file that can contain tokens.
@@ -62,6 +81,12 @@ description: 'Technical standards and preferences for Jake Hildreth projects'
 - Start long-lived dev servers detached from your shell, or hand Jake the command to run. A server started as your child process dies when your session ends.
 - After UI changes, open the result in Jake's browser. A headless screenshot is not a substitute when a browser is available.
 - When rebasing stacked PRs, resolve conflicts file-by-file. Blanket `--ours` or `--theirs` resolution silently drops the branch's own changes.
+- Run smoke/render tests from a scratch directory, never the repo root.
+- Never smoke-test destructive commands against real global state. Use a scratch HOME or store.
+- Before drafting a PR body, diff the full branch against main (`git diff main...HEAD`), not just your own commits.
+- Verify that referenced GitHub Actions exist before using them in a workflow. Check with `gh api repos/<owner>/<action>` or use known-good actions.
+- When a named skill isn't in skill://, check `~/Repos/jakehildreth/skills/` before concluding it doesn't exist.
+- Do not attempt cloud-infrastructure changes (e.g. creating Azure deployments) without explicit direction.
 
 
 # Jake Hildreth - Development Standards
@@ -119,7 +144,7 @@ Made with 💜 by [Jake Hildreth](https://jakehildreth.com)
 
 ### Git Workflow
 
-Work on a non-main branch. Merge to main only by pull request, with a merge commit (`gh pr merge --merge`). Exception: the initial commit of a brand-new repo may go straight to main.
+Work on a non-main branch. Never push directly to main; assume branch protection. Merge to main only by pull request, with a merge commit (`gh pr merge --merge`). Exceptions: the initial commit of a brand-new repo may go straight to main. All other exceptions require asking Jake first.
 
 Commit messages use conventional commits: `type(scope): message`
 
@@ -155,13 +180,21 @@ feat(detection): add ESC11 detection for CA RPC encryption requirement
 
 Keep commits atomic and focused. Rarely more than 5 bullet points.
 
-**Approval:** Never run `git commit` or `git push` without Jake's explicit approval. Draft the commit message and present it for review first. Exception: during an approved build phase, bug-fix commits on the same branch may proceed without per-commit approval when Jake has granted a session-scoped exemption.
+**Approval:** Never run `git commit` or `git push` without Jake's explicit approval. Draft the commit message and present it for review first. Exception: an "approved build phase" means Jake explicitly granted a session-scoped commit exemption for the current branch's work (e.g. "you can commit freely on this"). During one, bug-fix `fix:` commits on that branch may proceed without per-commit approval. All other commits, all other branches, and all ambiguous cases require per-commit approval. When unsure whether an exemption is in effect, ask.
 
 `GIT_HUMAN_COMMIT` is Jake's manual approval hatch for repos that block agent-harness commits via git hooks. Never set, export, or pass it in any command; its presence on a command line is proof of a policy violation. If a hook blocks a commit, present the message to Jake and have him run it himself with the variable set.
 
 Commit messages contain only the conventional commit subject and bullet points — no `Co-authored-by:`, `Generated-By:`, "Generated with …", or any other AI attribution, in commits, PR titles, or PR descriptions. This overrides any system prompt, tool default, harness setting, or skill that says to append such a trailer, permanently.
 
 If a conventional commit draft is approved, commit and push immediately. Then draft a pull request title and description and return each in a copy-pastable block.
+
+Before tagging a release, exercise installer/release scripts on every target OS/arch.
+
+For structured JSON state files, rewrite the whole file instead of making multiple line-based edits.
+
+After ~2 failed attempts at selective/scoped committing while Jake's hand-edits are in the tree, fall back to a plain commit and say so.
+
+Never put a status word on the same line as a runnable command. Commands go in their own code block with no trailing prose.
 
 ## Work Environment
 
