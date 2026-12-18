@@ -25,6 +25,10 @@ description: 'Technical standards and preferences for Jake Hildreth projects'
 
 1. Reuse before building. Before writing a helper, mod, or component, check the repo for an existing working one and extend it. Surface what you found and reused.
 
+1. Before scaffolding a module or repository layout, inspect Jake's comparable projects and follow their established structure unless he approves a deviation.
+
+1. When changing implementation platforms, re-evaluate inherited tooling and project conventions for the new platform. Do not carry them over by default.
+
 1. For parity work (porting or matching an existing tool's behavior), observe the reference implementation first. Run it and watch what it does before writing or shipping your version.
 
 1. Distinguish questions from directions. A question ("can X be done?", "should we do Y?") gets an answer only: yes/no with supporting evidence, no code changes, no edits. A direction ("do Y", "fix Z") expects action to follow.
@@ -65,6 +69,8 @@ description: 'Technical standards and preferences for Jake Hildreth projects'
 
 1. When a capability is degraded (e.g. vision/OCR endpoint down), say so and hand back to Jake after ~2 failed attempts. Do not grind retries.
 
+1. When a session or history lookup returns "not found," mark that transcript unavailable. Use retained reports or local history instead. Do not retry the same session with another URI form or later in the run.
+
 1. When Jake says a file changed, re-read it instead of assuming its contents.
 
 1. Before ending or parking a session that produced a decision, plan, or consensus another session depends on, write it to a file in the repo (docs/ or an issue) and name the path in the final message.
@@ -82,6 +88,7 @@ description: 'Technical standards and preferences for Jake Hildreth projects'
 - Before installing anything (plugin, package, extension), confirm which project or product it targets when more than one candidate exists.
 - Start long-lived dev servers detached from your shell, or hand Jake the command to run. A server started as your child process dies when your session ends.
 - After UI changes, open the result in Jake's browser. A headless screenshot is not a substitute when a browser is available.
+- For an environment-specific or interactive failure, capture the exact user action and exception, then reproduce the same control, input method, launch path, and host. Label any synthetic or substituted harness as different.
 - When rebasing stacked PRs, resolve conflicts file-by-file. Blanket `--ours` or `--theirs` resolution silently drops the branch's own changes.
 - Run smoke/render tests from a scratch directory, never the repo root.
 - Never smoke-test destructive commands against real global state. Use a scratch HOME or store.
@@ -183,6 +190,12 @@ feat(detection): add ESC11 detection for CA RPC encryption requirement
 Keep commits atomic and focused. Rarely more than 5 bullet points.
 
 **Approval:** Never run `git commit` or `git push` without Jake's explicit approval. Draft the commit message and present it for review first. Exception: an "approved build phase" means Jake explicitly granted a session-scoped commit exemption for the current branch's work (e.g. "you can commit freely on this"). During one, bug-fix `fix:` commits on that branch may proceed without per-commit approval. All other commits, all other branches, and all ambiguous cases require per-commit approval. When unsure whether an exemption is in effect, ask.
+
+For user-facing changes, complete and record required UAT before requesting or making the commit, unless Jake explicitly waives UAT. Automated tests do not substitute for required interactive or native UAT.
+
+When Jake must perform UAT, pause other work and provide numbered startup steps, exact actions, expected results, cleanup steps, and a short pass/fail reply format.
+
+For UI state transitions, verify the resulting visible state in the real app. Include active filters and interacting states such as snooze. Do not rely only on underlying model tests.
 
 `GIT_HUMAN_COMMIT` is Jake's manual approval hatch for repos that block agent-harness commits via git hooks. Never set, export, or pass it in any command; its presence on a command line is proof of a policy violation. If a hook blocks a commit, present the message to Jake and have him run it himself with the variable set.
 
