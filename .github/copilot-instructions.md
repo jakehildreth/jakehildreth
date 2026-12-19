@@ -148,6 +148,8 @@ Made with 💜 by [Jake Hildreth](https://jakehildreth.com)
 
 Work on a non-main branch. Never push directly to main; assume branch protection. Merge to main only by pull request, with a merge commit (`gh pr merge --merge`). Exceptions: the initial commit of a brand-new repo may go straight to main. All other exceptions require asking Jake first.
 
+After a successful merge, delete the remote and local versions of the feature branch.
+
 Commit messages use conventional commits: `type(scope): message`
 
 **Types:** feat, fix, docs, style, refactor, test, chore
