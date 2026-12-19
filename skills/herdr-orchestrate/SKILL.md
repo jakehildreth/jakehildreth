@@ -29,7 +29,7 @@ If this invocation references a Wayfinder map by path, URL, or number and no com
 
 Otherwise, if Jake supplied an identified spec, read it and continue to handoff. If he supplied an application idea, invoke `wayfinder` with that idea.
 
-Wayfinder owns the design process. Respect its session boundaries: charting stops after map creation, and a working session resolves only one decision ticket except for research. When a Wayfinder session ends, tell Jake to resume this skill with the map. Do not claim the whole map can complete in one session.
+Wayfinder owns the design process. Respect its session boundaries: charting stops after map creation, and a working session resolves only one decision ticket except for research. Session boundaries do not return control to Jake. When a working session ends with open tickets or unspecified fog, spawn the next interactive Wayfinder session with the procedure under **Harness rules**. Give it the map, the one-ticket limit, and the same autonomous-chaining instruction. Do not claim the whole map can complete in one session.
 
 When the map has no open tickets or unspecified fog and its destination is a specification, invoke `to-spec`. Synthesize the recorded decisions without another interview, except for the testing-seam confirmation that `to-spec` requires. Publish the spec to the configured GitHub tracker.
 
@@ -47,11 +47,9 @@ Determine all of these from the running environment:
 
 Verify `herdr-app`, `hc`, `gh`, and Git are available. Verify the repository has a reachable GitHub remote. Stop for Jake's direction if the remote or required authentication is missing; do not create a repository silently.
 
-Use `herdr-app do tab.new` to start a fresh interactive session with the same harness. Pass `--space <resolved-space-id> --focus false`, the spec and handoff pointers in its first task, and capture its terminal ID. Ask it to invoke `/herdr-orchestrate` with the handoff and begin at the implementation phase.
+Spawn the fresh orchestrator automatically with the interactive-session procedure under **Harness rules**. The current session creates it; Jake does not need to start or resume it. Use the same harness and Herdr space, pass the spec and handoff pointers in its first task, and capture its terminal ID. Ask it to invoke `/herdr-orchestrate` with the handoff and begin at the implementation phase.
 
-Inspect the new terminal with `hc get` and `hc read`. Confirm the interactive harness is ready and the first task was delivered. If `first_message.sent` is false or the harness is not ready, resolve the readiness problem before sending once; read first and never blindly resend a task that may already have arrived.
-
-The current session stops only after the orchestrator is ready and its first task is confirmed. The orchestrator owns all later implementation work and worker communication.
+Complete every verification step in that procedure before stopping. The current session stops only after the orchestrator is ready and its first task is confirmed. The orchestrator owns all later implementation work and worker communication.
 
 ## 3. Build the implementation graph
 
@@ -67,7 +65,7 @@ Create four separate worktrees from the repository's default branch. Keep the or
 
 ## 4. Start four persistent workers
 
-Use `herdr-app do tab.new` for each worker. Start the same interactive harness as the orchestrator, set the worker's worktree as its folder, pass `--space <resolved-space-id> --focus false`, and capture every terminal ID. Do not use print or one-shot prompt modes. After every launch, inspect `hc get` and `hc read`, confirm the harness is ready and the first task was delivered, and recover a failed first-message delivery before starting the next worker.
+Spawn each worker with the interactive-session procedure under **Harness rules**. Start the same interactive harness as the orchestrator, set the worker's worktree as its folder, and capture every terminal ID. Do not use print or one-shot prompt modes. Complete every verification step for one worker before starting the next.
 
 Give each worker its lane, run ID, worktree, spec pointer, and the orchestrator's literal terminal ID. Include this protocol in its first task:
 
@@ -145,7 +143,34 @@ The run is complete when every implementation issue is closed or blocked and eve
 
 ## Harness rules
 
+### Spawn and verify an interactive session
+
+Use this procedure for Wayfinder continuations, the fresh orchestrator, and every worker:
+
+1. Create a visible tab with the complete first task in the launch command:
+
+   ```sh
+   herdr-app do tab.new \
+     --name "<session-name>" \
+     --space "<space-id>" \
+     --folder "<absolute-folder>" \
+     --argv '["omp"]' \
+     --task "<complete-first-task>" \
+     --focus false
+   ```
+
+   Replace `omp` with `copilot` when that is the current harness. Capture the returned terminal ID.
+2. Inspect the terminal with `hc get <terminal-id>` and `hc read <terminal-id>`.
+3. Confirm all of this before proceeding:
+   - `state` is `live`, `status.app` is the expected harness, and the harness is ready or working.
+   - The working folder and `herdr.space` label are correct.
+   - The complete first task is present in the launch `argv`.
+   - `hc read` shows that the harness started and received the task, not merely that a process exists.
+4. If the harness is not ready, resolve the startup or trust prompt shown by `hc read`. If the task was not delivered, read again and then send it once. Never blindly resend a task that may already have arrived. Start the next worker only after the current worker passes these checks.
+
+`first_message.sent` tracks tasks launched through `hc run`. A `herdr-app do tab.new --task` launch passes the task as the harness's command-line argument, so `first_message` can be `null` or absent. That is not a delivery failure. For `tab.new`, the launch `argv` plus `hc read` is the delivery proof. If `first_message.sent` is explicitly `false`, follow the recovery step above.
+
 - Use `herdr-app` to create and arrange GUI sessions; use `hc` to send prompts and inspect terminal state.
-- Keep every spawned session in the same harness as its parent session.
+- Keep every spawned session in the same harness and Herdr space as its parent session.
 - Substitute literal terminal IDs into worker prompts. Never rely on an environment variable expanded in a different terminal.
 - Do not add `--yolo`, `--allow-all`, or broad tool pre-approval. Existing harness permissions still apply.
