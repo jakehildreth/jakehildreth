@@ -9,6 +9,10 @@ Run the full application lifecycle in the current Herdr space: design with Wayfi
 
 Accept ordinary natural language. Default to the current repository, GitHub Issues, up to four workers, and the same agent harness as the current session. An identified spec path or spec issue URL means design is already complete; a Wayfinder map reference means design is still in progress.
 
+Jake's global interaction rules take precedence over interview formatting in
+reused skills. Ask one question at a time without a recommendation. Present
+options in random order with scored pros and cons when a question has options.
+
 Reuse these skills rather than copying their processes:
 
 - `wayfinder` for design decisions
@@ -53,17 +57,23 @@ Complete every verification step in that procedure before stopping. The current 
 
 ## 3. Build the implementation graph
 
-The orchestrator reads the spec, handoff, repository instructions, and current tracker state before changing anything. It generates a real UUID as the run ID and reads its own literal terminal ID from `HC_TERMINAL_ID`. It never reuses the Wayfinder session's terminal ID.
+The orchestrator reads the spec, handoff, repository instructions, and current tracker state before changing anything. For a fresh run, it generates a real UUID as the run ID. For a resume request, it discovers the existing run ID using the procedure below. It reads its own literal terminal ID from `HC_TERMINAL_ID`. It never reuses the Wayfinder session's terminal ID.
 
 Invoke `to-tickets` with the spec. Use its vertical-slice rules, dependency graph, and issue template. For this autonomous run, review granularity and blocking edges within the orchestrator instead of interrupting Jake for the usual ticket-breakdown quiz. Ask Jake only when a product decision is unresolved.
 
 Choose the smallest worker count that fits the independent lanes in the implementation graph, from one to four. Small or serial work uses one worker; do not create idle workers to reach four.
+
+For parity work, run and inspect the reference implementation before publishing issues. Put observed behavior and compatibility contracts in each issue's acceptance criteria. Resolve reference semantics during planning rather than PR review.
 
 Create any missing `ready-for-agent`, `herdr:lane-1` through `herdr:lane-4`, `herdr:in-progress`, `herdr:in-review`, and `herdr:blocked` labels before assigning them. Publish issues in dependency order. Use GitHub's native blocking relationships when available and the issue body's `Blocked by` section otherwise. Apply `ready-for-agent` to implementation issues and assign every issue to exactly one lane.
 
 A lane is an exclusive work queue. Workers never claim from another lane, so no shared-label claim race exists. The orchestrator may rebalance lanes while a worker is idle.
 
 Create one separate worktree per worker from the repository's default branch. Keep the orchestrator's checkout separate. Each worker gets one worktree and may create only branches matching `agent/<run-id>/*`.
+
+### Resume an existing run
+
+For a resume request, locate the existing run before creating resources. Inspect open implementation issues and PRs, `agent/<run-id>/*` branches, Git worktrees, and Herdr terminals. Confirm exactly one matching run; ask Jake when the run is ambiguous. Reuse live worker sessions and their worktrees, and review existing PRs before spawning missing workers or creating branches. Continue at the earliest incomplete graph, worker, review, or integration step. The resume is ready to continue when every existing resource is accounted for and no duplicate session or branch has been created.
 
 ## 4. Start up to four persistent workers
 
@@ -89,6 +99,9 @@ Loop until your lane has no ready issues:
    the issue's public acceptance criteria as the approved test seams.
    Ask the orchestrator before introducing a different seam.
 6. Implement only the issue's acceptance criteria and run the relevant checks.
+   For user-facing changes, run real CLI or UI UAT with isolated fixtures.
+   Record exact commands, environment, and observed output for PR Evidence.
+   Automated tests do not replace required UAT.
 7. Invoke pr when writing the PR body. Include Closes #<issue-number>.
    Commit and push your issue branch, then open a PR targeting the
    repository's default branch.
@@ -123,11 +136,11 @@ The orchestrator monitors workers by their terminal IDs with `hc get`, `hc read`
 
 For each PR:
 
-1. Verify the branch, linked issue, closing reference, acceptance criteria, and CI results.
+1. Verify the branch, linked issue, closing reference, acceptance criteria, required UAT evidence, and CI results.
 2. Fetch and check out the PR branch in the orchestrator's separate checkout. Invoke `code-review` with `origin/<default-branch>` as the fixed point and the spec as the spec source so the review sees the actual PR diff against the latest integrated tip.
 3. Send concrete rework instructions to the owning worker when required and review the updated existing PR again.
 4. After review and CI pass, merge by pull request with a merge commit only when authorized by the repository and Jake's standing rules. Request merge approval when that authority is absent.
-5. Confirm the PR's closing reference closed the linked issue. Close it explicitly with an integration comment only if the reference failed.
+5. Confirm the PR's closing reference closed the linked issue. Close it explicitly with an integration comment only if the reference failed. Remove any `herdr:in-progress`, `herdr:in-review`, or `herdr:blocked` label from the closed issue.
 6. Unblock dependent issues, rebalance idle lanes when useful, and send each affected idle worker an `hc send` wake-up so it rechecks its lane.
 
 Keep routine technical decisions inside the orchestration run. Record reversible assumptions in the relevant issue.
@@ -142,6 +155,15 @@ Contact Jake only for:
 - Work outside the approved spec or run scope.
 
 The run is complete when every implementation issue is closed or blocked and every open PR has been integrated or explicitly deferred. Return one report containing merged PRs, verification results, remaining blockers, and assumptions. Leave worker sessions and worktrees available for inspection; clean them up only with Jake's approval.
+
+When Jake approves cleanup:
+
+1. Confirm every worker is idle and every worker worktree is clean. Preserve uncommitted work and ask Jake for direction.
+2. Close each worker tab by its `herdr.tab` label, not its terminal ID: `herdr-app do tab.close --id <tab-id> --confirmed true`. Confirm the worker terminal has finished.
+3. Remove each worker worktree with `git worktree remove <path>` and delete temporary handoff files created for the run.
+4. Delete merged issue branches locally and remotely. If the orchestrator checkout holds the default branch, detach it at the integrated commit so the original checkout can use that branch.
+5. Switch the original repository checkout to the default branch and fast-forward it from the remote. Preserve untracked and uncommitted files. Delete the temporary design or prototype branch when Jake requests it; force-delete unmerged work only with his explicit approval.
+6. Report the removed sessions, worktrees, branches, and temporary files. Name any orchestrator checkout retained for the current session.
 
 ## Harness rules
 
