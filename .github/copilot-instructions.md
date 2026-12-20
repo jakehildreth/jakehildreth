@@ -65,11 +65,15 @@ description: 'Technical standards and preferences for Jake Hildreth projects'
 
 1. Never assert environment state (daemon running, process alive, service reachable) without checking it first.
 
+1. When reporting model spend, check whether pricing is available. Never report $0 as actual spend when pricing is unknown. Distinguish recorded cost from cost that cannot be calculated.
+
 1. Never fabricate identifiers (UUIDs, session IDs, SHAs). Fetch real ones with a tool call.
 
 1. When a capability is degraded (e.g. vision/OCR endpoint down), say so and hand back to Jake after ~2 failed attempts. Do not grind retries.
 
 1. When a session or history lookup returns "not found," mark that transcript unavailable. Use retained reports or local history instead. Do not retry the same session with another URI form or later in the run.
+
+1. Before describing delegated work as incomplete or absent, read the owning session's transcript. Local tickets and the current session's last-known state can be stale.
 
 1. When Jake says a file changed, re-read it instead of assuming its contents.
 
