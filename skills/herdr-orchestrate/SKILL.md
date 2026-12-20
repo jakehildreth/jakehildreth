@@ -1,13 +1,13 @@
 ---
 name: herdr-orchestrate
-description: "Take an application idea or existing spec through Wayfinder, a fresh Herdr orchestrator, and four interactive implementation workers in the current Herdr space. Use when Jake asks to start or resume this lifecycle."
+description: "Take an application idea or existing spec through Wayfinder, a fresh Herdr orchestrator, and up to four interactive implementation workers in the current Herdr space. Use when Jake asks to start or resume this lifecycle."
 ---
 
 # Herdr Orchestrate
 
-Run the full application lifecycle in the current Herdr space: design with Wayfinder, hand off to a fresh orchestrator, then implement through four persistent workers.
+Run the full application lifecycle in the current Herdr space: design with Wayfinder, hand off to a fresh orchestrator, then implement through up to four persistent workers.
 
-Accept ordinary natural language. Default to the current repository, GitHub Issues, four workers, and the same agent harness as the current session. An identified spec path or spec issue URL means design is already complete; a Wayfinder map reference means design is still in progress.
+Accept ordinary natural language. Default to the current repository, GitHub Issues, up to four workers, and the same agent harness as the current session. An identified spec path or spec issue URL means design is already complete; a Wayfinder map reference means design is still in progress.
 
 Reuse these skills rather than copying their processes:
 
@@ -57,20 +57,22 @@ The orchestrator reads the spec, handoff, repository instructions, and current t
 
 Invoke `to-tickets` with the spec. Use its vertical-slice rules, dependency graph, and issue template. For this autonomous run, review granularity and blocking edges within the orchestrator instead of interrupting Jake for the usual ticket-breakdown quiz. Ask Jake only when a product decision is unresolved.
 
+Choose the smallest worker count that fits the independent lanes in the implementation graph, from one to four. Small or serial work uses one worker; do not create idle workers to reach four.
+
 Create any missing `ready-for-agent`, `herdr:lane-1` through `herdr:lane-4`, `herdr:in-progress`, `herdr:in-review`, and `herdr:blocked` labels before assigning them. Publish issues in dependency order. Use GitHub's native blocking relationships when available and the issue body's `Blocked by` section otherwise. Apply `ready-for-agent` to implementation issues and assign every issue to exactly one lane.
 
 A lane is an exclusive work queue. Workers never claim from another lane, so no shared-label claim race exists. The orchestrator may rebalance lanes while a worker is idle.
 
-Create four separate worktrees from the repository's default branch. Keep the orchestrator's checkout separate. Each worker gets one worktree and may create only branches matching `agent/<run-id>/*`.
+Create one separate worktree per worker from the repository's default branch. Keep the orchestrator's checkout separate. Each worker gets one worktree and may create only branches matching `agent/<run-id>/*`.
 
-## 4. Start four persistent workers
+## 4. Start up to four persistent workers
 
 Spawn each worker with the interactive-session procedure under **Harness rules**. Start the same interactive harness as the orchestrator, set the worker's worktree as its folder, and capture every terminal ID. Do not use print or one-shot prompt modes. Complete every verification step for one worker before starting the next.
 
 Give each worker its lane, run ID, worktree, spec pointer, and the orchestrator's literal terminal ID. Include this protocol in its first task:
 
 ```text
-You are one of four implementation workers for run <run-id>.
+You are an implementation worker for run <run-id>.
 Work only in your assigned worktree and lane <lane>.
 Read the specification at <spec-pointer> and your lane's GitHub Issues.
 
