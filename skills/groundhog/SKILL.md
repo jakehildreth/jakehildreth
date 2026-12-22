@@ -53,23 +53,25 @@ Summarization method per agent:
 
 From the friction items across today's new summaries, propose concrete additions to the user's global instructions (`~/.agents/instructions/` or `~/AGENTS.md`). Rank by evidence. Cite the session that motivates each rule. Skip recommendations already in the instructions or already in earlier `log.md` sections unless a new session adds fresh evidence — then cite it as "recurring."
 
-### 6. Delete candidates
+### 6. Old-conversation report and delete candidates
 
-Recompute from **all** enumerated conversations (not just new ones): every conversation whose `last_active` is more than 3 days before today gets a candidate record: agent, project, date, one-line summary (reuse from `log.md` if previously summarized), KEEP/DELETE + reason.
+Recompute from **all** enumerated conversations (not just new ones): every conversation whose `last_active` is more than 3 days before today gets a report record: agent, project, date, one-line summary (reuse from `log.md` if previously summarized), KEEP/DELETE + reason.
+
+Only conversations whose `last_active` is on or before the date 30 calendar days before today are eligible for DELETE review. Younger conversations remain in the old-conversation report but are never presented for deletion.
 
 Suppress ids in `approved_keep`. Conversations the user deleted since the last run drop out naturally — they no longer enumerate.
 
 ### 7. Review results interactively
 
 1. Post a one-line audit count. Keep KEEP-only summaries and the old KEEP table out of chat; they remain in `log.md`.
-2. Combine new, resumed, and old DELETE recommendations into one deduplicated list. Present the whole list in one `ask` call with a `<booldeck yes="Approve" no="Deny">`: one card per conversation, naming agent/project/date and giving the summary plus deletion reason. Do not split the review by agent or age. If there are none, say "No DELETE recommendations."
-3. Review instruction suggestions after the deletion review. For each suggestion, make a separate `ask` call with a one-card `<booldeck yes="Approve" no="Deny">`; put the proposed rule and its evidence in the card. Wait for each answer before presenting the next suggestion. Record an omitted answer as skipped. On Approve, immediately invoke `writing-for-agents` and implement the rule before presenting the next suggestion: add it to `~/.agents/instructions/personal.md`, then synchronize `~/Repos/jakehildreth/.github/copilot-instructions.md` using their existing managed-block conventions. The suggestion is complete when both files contain the rule and their surrounding instructions remain intact.
+2. Combine new, resumed, and old DELETE recommendations into one deduplicated list, but include only conversations eligible under the 30-day cutoff. Present the whole list in one `ask` call with a `<booldeck yes="Approve" no="Deny">`: one card per conversation, naming agent/project/date and giving the summary plus deletion reason. Do not split the review by agent or age. Jake answers each card and submits the batch once. If there are none, say "No DELETE recommendations." On Approve, immediately delete that conversation and its associated artifacts: omp transcript, sidecar directory, and lock files; Crush session and dependent database rows; or the Copilot session-state directory. Remove each deleted id from `seen`. On Deny, retain the conversation and add its id to `approved_keep` during persistence.
+3. Review instruction suggestions after the deletion review. Present **all** suggestions in one `ask` call with one `<booldeck yes="Approve" no="Deny">`: one card per suggestion containing the proposed rule and its evidence. Jake answers each card and submits the batch once. Record an omitted answer as skipped. After the batch arrives, invoke `writing-for-agents` once and implement every approved rule: add it to `~/.agents/instructions/personal.md`, then synchronize `~/Repos/jakehildreth/.github/copilot-instructions.md` using their existing managed-block conventions. Each approved suggestion is complete when both files contain the rule and their surrounding instructions remain intact.
 
-NEVER delete anything. Deletion remains a separate user-directed action.
+Delete only conversations explicitly approved in this review. Never delete skipped, denied, or unreviewed conversations.
 
 ### 8. Persist
 
-Append a dated section to `log.md` with the new summaries, recommendations, DELETE-review outcomes, instruction-review outcomes, and paths changed for approved rules. Update `state.json`: `last_audit` = today, `seen` ∪ today's ids. Add ids to `approved_keep` when the user denies their deletion or otherwise explicitly says to keep them.
+Append a dated section to `log.md` with the new summaries, recommendations, DELETE-review outcomes, deletions executed, instruction-review outcomes, and paths changed for approved rules. Update `state.json`: `last_audit` = today, (`seen` ∪ today's ids) − deleted ids. Add ids to `approved_keep` when the user denies their deletion or otherwise explicitly says to keep them.
 
 ## Failure modes to handle
 
