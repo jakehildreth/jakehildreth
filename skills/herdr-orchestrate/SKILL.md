@@ -7,6 +7,8 @@ description: "Take an application idea or existing spec through Wayfinder, a fre
 
 Run the full application lifecycle in the current Herdr space: design with Wayfinder, hand off to a fresh orchestrator, then implement through up to four persistent workers.
 
+The initiating session is the **coordinator**. It is the only session that questions Jake and the only session that spawns Wayfinder continuations or the implementation orchestrator. Wayfinder sessions send questions to the coordinator and wait; they never contact Jake or spawn sessions. After handoff, the implementation orchestrator owns worker spawning and technical communication. It routes every Jake-facing question through the coordinator.
+
 Accept ordinary natural language. Default to the current repository, GitHub Issues, up to four workers, and the same agent harness as the current session. An identified spec path or spec issue URL means design is already complete; a Wayfinder map reference means design is still in progress.
 
 Jake's global interaction rules take precedence over interview formatting in
@@ -33,15 +35,17 @@ If this invocation references a Wayfinder map by path, URL, or number and no com
 
 Otherwise, if Jake supplied an identified spec, read it and continue to handoff. If he supplied an application idea, invoke `wayfinder` with that idea.
 
-Wayfinder owns the design process. Respect its session boundaries: charting stops after map creation, and a working session resolves only one decision ticket except for research. Session boundaries do not return control to Jake. When a working session ends with open tickets or unspecified fog, spawn the next interactive Wayfinder session with the procedure under **Harness rules**. Give it the map, the one-ticket limit, and the same autonomous-chaining instruction. Do not claim the whole map can complete in one session.
+Wayfinder owns design decisions; the coordinator owns Wayfinder sessions and every Jake-facing question. Respect Wayfinder's session boundaries: charting stops after map creation, and a working session resolves only one decision ticket except for research. When a working session ends with open tickets or unspecified fog, it reports its result to the coordinator and stops. The coordinator spawns the next interactive Wayfinder session with the procedure under **Harness rules**. Give it the map, the one-ticket limit, the coordinator's literal terminal ID, and the coordinator question-relay protocol. Do not claim the whole map can complete in one session.
 
-When the map has no open tickets or unspecified fog and its destination is a specification, invoke `to-spec`. Synthesize the recorded decisions without another interview, except for the testing-seam confirmation that `to-spec` requires. Publish the spec to the configured GitHub tracker.
+The coordinator spawns every research subagent. A Wayfinder session that needs research reports that need to the coordinator instead of spawning it.
+
+When the map has no open tickets or unspecified fog and its destination is a specification, the final Wayfinder session reports completion to the coordinator and stops. The coordinator invokes `to-spec`, synthesizes the recorded decisions, and presents the testing-seam confirmation to Jake. Publish the spec to the configured GitHub tracker.
 
 This phase is complete when the spec is readable through a stable path or issue URL and includes implementation and testing decisions.
 
 ## 2. Hand off to a fresh orchestrator
 
-Invoke `handoff` for an implementation-orchestration session. Point to the spec and design artifacts instead of duplicating them. Name `to-tickets`, `tdd`, `pr`, and `code-review` as suggested skills.
+The coordinator invokes `handoff` for an implementation-orchestration session. Point to the spec and design artifacts instead of duplicating them. Name `to-tickets`, `tdd`, `pr`, and `code-review` as suggested skills.
 
 Determine all of these from the running environment:
 
@@ -51,15 +55,15 @@ Determine all of these from the running environment:
 
 Verify `herdr-app`, `hc`, `gh`, and Git are available. Verify the repository has a reachable GitHub remote. Stop for Jake's direction if the remote or required authentication is missing; do not create a repository silently.
 
-Spawn the fresh orchestrator automatically with the interactive-session procedure under **Harness rules**. The current session creates it; Jake does not need to start or resume it. Use the same harness and Herdr space, pass the spec and handoff pointers in its first task, and capture its terminal ID. Ask it to invoke `/herdr-orchestrate` with the handoff and begin at the implementation phase.
+Spawn the fresh orchestrator automatically with the interactive-session procedure under **Harness rules**. The coordinator creates it; Jake does not need to start or resume it. Use the same harness and Herdr space, pass the spec and handoff pointers in its first task, and capture its terminal ID. Include the coordinator's literal terminal ID and the coordinator question-relay protocol. Ask it to invoke `/herdr-orchestrate` with the handoff and begin at the implementation phase.
 
-Complete every verification step in that procedure before stopping. The current session stops only after the orchestrator is ready and its first task is confirmed. The orchestrator owns all later implementation work and worker communication.
+Complete every verification step in that procedure before treating the handoff as complete. The coordinator remains available to relay orchestrator escalations and deliver the final report. The orchestrator owns all later implementation work and worker communication.
 
 ## 3. Build the implementation graph
 
 The orchestrator reads the spec, handoff, repository instructions, and current tracker state before changing anything. For a fresh run, it generates a real UUID as the run ID. For a resume request, it discovers the existing run ID using the procedure below. It reads its own literal terminal ID from `HC_TERMINAL_ID`. It never reuses the Wayfinder session's terminal ID.
 
-Invoke `to-tickets` with the spec. Use its vertical-slice rules, dependency graph, and issue template. For this autonomous run, review granularity and blocking edges within the orchestrator instead of interrupting Jake for the usual ticket-breakdown quiz. Ask Jake only when a product decision is unresolved.
+Invoke `to-tickets` with the spec. Use its vertical-slice rules, dependency graph, and issue template. For this autonomous run, review granularity and blocking edges within the orchestrator instead of interrupting Jake for the usual ticket-breakdown quiz. Escalate unresolved product decisions to the coordinator, which presents the question to Jake.
 
 Choose the smallest worker count that fits the independent lanes in the implementation graph, from one to four. Small or serial work uses one worker; do not create idle workers to reach four.
 
@@ -73,7 +77,7 @@ Create one separate worktree per worker from the repository's default branch. Ke
 
 ### Resume an existing run
 
-For a resume request, locate the existing run before creating resources. Inspect open implementation issues and PRs, `agent/<run-id>/*` branches, Git worktrees, and Herdr terminals. Confirm exactly one matching run; ask Jake when the run is ambiguous. Reuse live worker sessions and their worktrees, and review existing PRs before spawning missing workers or creating branches. Continue at the earliest incomplete graph, worker, review, or integration step. The resume is ready to continue when every existing resource is accounted for and no duplicate session or branch has been created.
+For a resume request, locate the existing run before creating resources. Inspect open implementation issues and PRs, `agent/<run-id>/*` branches, Git worktrees, and Herdr terminals. Confirm exactly one matching run; escalate an ambiguous run to the coordinator for Jake's decision. Reuse live worker sessions and their worktrees, and review existing PRs before spawning missing workers or creating branches. Continue at the earliest incomplete graph, worker, review, or integration step. The resume is ready to continue when every existing resource is accounted for and no duplicate session or branch has been created.
 
 ## 4. Start up to four persistent workers
 
@@ -139,13 +143,13 @@ For each PR:
 1. Verify the branch, linked issue, closing reference, acceptance criteria, required UAT evidence, and CI results.
 2. Fetch and check out the PR branch in the orchestrator's separate checkout. Invoke `code-review` with `origin/<default-branch>` as the fixed point and the spec as the spec source so the review sees the actual PR diff against the latest integrated tip.
 3. Send concrete rework instructions to the owning worker when required and review the updated existing PR again.
-4. After review and CI pass, merge by pull request with a merge commit only when authorized by the repository and Jake's standing rules. Request merge approval when that authority is absent.
+4. After review and CI pass, merge by pull request with a merge commit only when authorized by the repository and Jake's standing rules. Request merge approval through the coordinator when that authority is absent.
 5. Confirm the PR's closing reference closed the linked issue. Close it explicitly with an integration comment only if the reference failed. Remove any `herdr:in-progress`, `herdr:in-review`, or `herdr:blocked` label from the closed issue.
 6. Unblock dependent issues, rebalance idle lanes when useful, and send each affected idle worker an `hc send` wake-up so it rechecks its lane.
 
 Keep routine technical decisions inside the orchestration run. Record reversible assumptions in the relevant issue.
 
-Contact Jake only for:
+Escalate to the coordinator only for:
 
 - A product decision that changes requirements or user-visible behavior.
 - Missing credentials, permissions, protected resources, or merge authorization required by the repository or standing instructions.
@@ -154,11 +158,13 @@ Contact Jake only for:
 - The same blocker after two focused attempts.
 - Work outside the approved spec or run scope.
 
-The run is complete when every implementation issue is closed or blocked and every open PR has been integrated or explicitly deferred. Return one report containing merged PRs, verification results, remaining blockers, and assumptions. Leave worker sessions and worktrees available for inspection; clean them up only with Jake's approval.
+Use the coordinator question-relay protocol under **Harness rules**. The orchestrator sends one structured question to the coordinator and waits. The coordinator presents it to Jake and returns the structured answer. Workers continue to report only to the orchestrator.
 
-When Jake approves cleanup:
+The run is complete when every implementation issue is closed or blocked and every open PR has been integrated or explicitly deferred. The orchestrator sends one report containing merged PRs, verification results, remaining blockers, and assumptions to the coordinator, which returns it to Jake. Leave worker sessions and worktrees available for inspection; clean them up only with Jake's approval.
 
-1. Confirm every worker is idle and every worker worktree is clean. Preserve uncommitted work and ask Jake for direction.
+When Jake approves cleanup through the coordinator:
+
+1. Confirm every worker is idle and every worker worktree is clean. Preserve uncommitted work and escalate to the coordinator for Jake's direction.
 2. Close each worker tab by its `herdr.tab` label, not its terminal ID: `herdr-app do tab.close --id <tab-id> --confirmed true`. Confirm the worker terminal has finished.
 3. Remove each worker worktree with `git worktree remove <path>` and delete temporary handoff files created for the run.
 4. Delete merged issue branches locally and remotely. If the orchestrator checkout holds the default branch, detach it at the integrated commit so the original checkout can use that branch.
@@ -169,7 +175,7 @@ When Jake approves cleanup:
 
 ### Spawn and verify an interactive session
 
-Use this procedure for Wayfinder continuations, the fresh orchestrator, and every worker:
+The coordinator spawns Wayfinder continuations and the fresh implementation orchestrator. The implementation orchestrator spawns workers. Use this procedure for each session:
 
 1. Create a visible tab with the complete first task in the launch command:
 
@@ -191,6 +197,51 @@ Use this procedure for Wayfinder continuations, the fresh orchestrator, and ever
    - The complete first task is present in the launch `argv`.
    - `hc read` shows that the harness started and received the task, not merely that a process exists.
 4. If the harness is not ready, resolve the startup or trust prompt shown by `hc read`. If the task was not delivered, read again and then send it once. Never blindly resend a task that may already have arrived. Start the next worker only after the current worker passes these checks.
+
+### Relay questions through the coordinator
+
+Give every Wayfinder session and the implementation orchestrator the coordinator's literal terminal ID. A session that needs Jake sends exactly one structured packet and then ends its turn, leaving itself available for the coordinator's answer. It does not open a question form or contact Jake directly.
+
+Use this packet shape for Wayfinder decisions, testing-seam confirmations, and orchestrator escalations:
+
+```text
+COORDINATOR_QUESTION
+source: <wayfinder|orchestrator>
+reference: <ticket-url, spec-url, or run-id>
+question_id: <stable-unique-slug>
+context: <facts and settled decisions needed to answer>
+options:
+  - value: <stable-machine-value>
+    text: <complete option>
+    pros:
+      - <pro> | <impact 1-5>
+    cons:
+      - <con> | <impact 1-5>
+END_COORDINATOR_QUESTION
+```
+
+The coordinator handles each packet as follows:
+
+1. Validate that it contains one question and that its reference matches the active design or run.
+2. Present the complete question to Jake. Preserve every option's text and scores, calculate each option's pro and con subtotals and bold total, and randomize option order without giving a recommendation.
+3. Return Jake's selection with `hc send <session-terminal-id> "<answer>"`. Use this answer shape:
+
+   ```text
+   COORDINATOR_ANSWER
+   question_id: <same-stable-unique-slug>
+   value: <selected-machine-value>
+   text: <complete selected option or Jake's free-text answer>
+   END_COORDINATOR_ANSWER
+   ```
+
+The receiving session validates the question ID before applying the answer. It resumes from the answer instead of asking the question again. A native question form in a Wayfinder or orchestrator terminal is a protocol failure: cancel it and restate this protocol instead of pasting an answer into the form.
+
+Every Wayfinder first task also includes these completion rules:
+
+- Resolve at most one decision ticket, record its resolution, and update the map and any newly surfaced tickets.
+- Send `WAYFINDER_TICKET_COMPLETE` with the map, resolved ticket, and remaining frontier to the coordinator, then stop.
+- Send `WAYFINDER_MAP_COMPLETE` when no tickets or fog remain, then stop. The coordinator owns `to-spec` and the implementation handoff.
+- Report any required research to the coordinator instead of spawning a research agent.
 
 `first_message.sent` tracks tasks launched through `hc run`. A `herdr-app do tab.new --task` launch passes the task as the harness's command-line argument, so `first_message` can be `null` or absent. That is not a delivery failure. For `tab.new`, the launch `argv` plus `hc read` is the delivery proof. If `first_message.sent` is explicitly `false`, follow the recovery step above.
 
