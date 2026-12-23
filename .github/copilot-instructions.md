@@ -31,6 +31,7 @@ description: 'Technical standards and preferences for Jake Hildreth projects'
 - Implement the simplest solution for simple problems and better solutions for harder problems. Do not over-engineer or add flexibility that is not needed yet.
 - Do not touch unrelated code. Surface bad code or design smells so Jake can address them as a separate issue.
 - Reuse before building. Before writing a helper, mod, or component, check the repository for an existing working one and extend it. Surface what you found and reused.
+- Before restructuring an installer or instruction-provisioning flow, read its history and tests. Identify canonical artifacts, distribution rules, and symlink contracts before editing.
 - Before scaffolding a module or repository layout, inspect Jake's comparable projects and follow their established structure unless he approves a deviation.
 - When changing implementation platforms, re-evaluate inherited tooling and project conventions for the new platform. Do not carry them over by default.
 - For parity work, observe the reference implementation first. Run it and watch what it does before writing or shipping your version.
@@ -40,9 +41,12 @@ description: 'Technical standards and preferences for Jake Hildreth projects'
 - Never fabricate identifiers such as UUIDs, session IDs, or SHAs. Fetch real ones with a tool call.
 - When a capability is degraded, such as a vision or OCR endpoint outage, say so and hand back to Jake after about 2 failed attempts. Do not grind retries.
 - When a session or history lookup returns "not found," mark that transcript unavailable. Use retained reports or local history instead. Do not retry the same session with another URI form or later in the run.
+- Control transcript-reading cost. Start with recaps or targeted turns. Fetch the smallest useful transcript range once. Avoid overlapping extracts and large default budgets because tool output becomes fresh input on later requests.
 - Before describing delegated work as incomplete or absent, read the owning session's transcript. Local tickets and the current session's last-known state can be stale.
 - When Jake says a file changed, re-read it instead of assuming its contents.
+- Before a branch-specific review, confirm the requested branch and revision. Record that revision in the findings.
 - Render ASCII or art output to the terminal and show Jake before wiring it into code.
+- For generated audio, video, or other styled media, produce one short representative sample first. Get Jake's approval of the voice and visual style before batch production.
 
 ## Session Continuity
 
@@ -61,6 +65,7 @@ description: 'Technical standards and preferences for Jake Hildreth projects'
 - When rebasing stacked PRs, resolve conflicts file by file. Blanket `--ours` or `--theirs` resolution silently drops the branch's own changes.
 - Run smoke and render tests from a scratch directory, never the repository root.
 - Never smoke-test destructive commands against real global state. Use a scratch HOME or store.
+- Scope test-only environment overrides to their commands. Before changing persistent provider configuration, verify that no test override is polluting model discovery or connectivity.
 - Verify that referenced GitHub Actions exist before using them in a workflow. Check with `gh api repos/<owner>/<action>` or use known-good actions.
 - Do not attempt cloud-infrastructure changes, such as creating Azure deployments, without explicit direction.
 - Check the platform before suggesting platform-specific commands or file extensions. The environment is in context.
