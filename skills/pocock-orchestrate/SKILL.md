@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Pocock Orchestrate
 
-Run Matt Pocock's engineering workflow with clear session boundaries and native OMP `task` subagents. Keep coordination in one session per phase. Use fresh, bounded implementation subagents instead of persistent interactive workers.
+Run Matt Pocock's engineering workflow with automatic, narrow-context session boundaries and native OMP `task` subagents. Keep coordination in one session per phase. Use fresh, bounded implementation subagents instead of persistent interactive workers. The current coordinator spawns and verifies the next coordinator; Jake does not need to launch handoff sessions.
 
 Accept an application idea, Wayfinder map, specification, ticket graph, or existing integration branch. Default to the current repository and its configured issue tracker. Identify the supplied artifact and enter at the matching phase; never restart completed phases.
 
@@ -49,11 +49,34 @@ OMP session spend includes task subagents and side requests. Count it once in th
 
 At every session boundary:
 
-1. Read the current session total reported by OMP's `/usage`. If you cannot read it, ask Jake to run `/usage` and provide the total. Set run spend to the prior spend at this session's start plus its current total. Do not count a resumed session twice.
-2. Record the run spend, overrides, and remaining budget in the handoff. Include `run-spent=<total>` and any overrides in the exact next invocation.
+1. Read the current session total from OMP's runline or query the current session's saved JSONL and its subagent JSONL files. Sum assistant-message `message.usage.cost.total` and auxiliary `usage.cost.total` from `model_usage` records. If neither source is available, end your turn with a plain-chat request for Jake to enter the session cost shown on his runline. Keep question forms and other modals closed until he replies because they block OMP command input. Set run spend to the prior spend at this session's start plus its current total. Do not count a resumed session twice.
+2. Record the run spend, overrides, remaining budget, and stable artifact pointers in a minimal handoff. Include `run-spent=<total>` and any overrides in the exact next invocation. Reference artifacts instead of copying transcripts, specification text, ticket bodies, or skill instructions.
 3. Report when the run warning is crossed. At the run hard limit, stop all new implementation and review work and report the completed artifacts. Resume only with an explicit new budget from Jake.
 
 Cost caps gate new requests. Requests already in flight can finish above them.
+
+## Automatic session handoff
+
+Use a fresh interactive OMP coordinator for each required session boundary. Implementation work continues to use native OMP `task` subagents, not persistent interactive workers.
+
+1. Invoke `handoff` for the next phase. Keep the handoff narrow: date, staleness warning, next phase, stable artifact pointers, run spend, overrides, remaining budget, and suggested skills. Do not duplicate artifact content or conversation history.
+2. Determine the current Herdr space with `herdr-app ls`. Verify `herdr-app`, `hc`, and `omp` are available. If automatic spawning is unavailable, stop and give Jake the exact next invocation plus the required `omp --warn-cost <next-warn> --max-cost <next-max>` launch flags.
+3. Calculate the next session's warning and hard cap from the remaining run budget. Launch a visible tab with the short invocation and both cost controls:
+
+   ```sh
+   herdr-app do tab.new \
+     --name "Pocock: <next-phase>" \
+     --space "<space-id>" \
+     --folder "<absolute-folder>" \
+     --argv '["omp","--warn-cost","<next-warn>","--max-cost","<next-max>"]' \
+     --task "/skill:pocock-orchestrate <artifact-reference> using <handoff-path> run-spent=<total> <overrides>" \
+     --focus false
+   ```
+
+4. Capture the terminal ID. Inspect it with `hc get` and `hc read`. Confirm it is live, OMP is ready or working, the folder and Herdr space are correct, the launch `argv` contains both cost controls, and OMP received the short task. Resolve any startup or trust prompt. If the task was not delivered, read again and then send it once. Never blindly resend it.
+5. Stop the current coordinator after verification. Report the new terminal ID and handoff path. The new coordinator reads the skill and pointed artifacts; do not repeat orchestration rules or autonomous-chaining instructions in its first task.
+
+Both cost flags and `run-spent` are mandatory for every spawned coordinator. If no run hard budget remains, do not spawn another session.
 
 ## Route the invocation
 
@@ -77,11 +100,7 @@ For a loose idea, invoke `wayfinder` in charting mode. Create the map, currently
 
 For an incomplete map, invoke `wayfinder` in working mode. Resolve at most one decision ticket, record its resolution, update the map, and graduate any newly specifiable fog. Research tickets may run in parallel under Wayfinder's own rules.
 
-When tickets or unspecified fog remain, stop at the session boundary. Report the map name, the work completed, and the remaining frontier. Give Jake this next step in a fresh session:
-
-```text
-/skill:pocock-orchestrate <map-reference>
-```
+When tickets or unspecified fog remain, use **Automatic session handoff** to spawn the next coordinator with the map reference and remaining frontier. Stop after verifying the new session.
 
 When an invocation starts with a complete map whose destination is a specification, continue to section 2. Do not resolve a final ticket and synthesize the specification in the same session.
 
@@ -101,13 +120,9 @@ Invoke `to-tickets` with the specification. Draft tracer-bullet vertical slices 
 
 Present the complete breakdown to Jake for the granularity and dependency review required by `to-tickets`. Iterate until he approves it, then publish the tickets in dependency order. Do not modify or close the parent specification.
 
-Invoke `handoff` for a fresh implementation session. Point to the specification, ticket graph, and design artifacts. Name `implement-spec`, `tdd`, `code-review`, and `pr` as suggested skills. Do not duplicate their contents in the handoff.
+Point the implementation handoff to the specification, ticket graph, and design artifacts. Name `implement-spec`, `tdd`, `code-review`, and `pr` as suggested skills. Do not duplicate their contents in the handoff.
 
-Stop at this session boundary and give Jake this next step in a fresh session:
-
-```text
-/skill:pocock-orchestrate <spec-reference> using <handoff-path>
-```
+Use **Automatic session handoff** to spawn a fresh implementation coordinator with the specification reference and handoff path. Stop after verifying the new session.
 
 This phase is complete when every implementation ticket is published, has acceptance criteria and blocking edges, and is covered by the approved graph.
 
@@ -138,7 +153,9 @@ This phase is complete when every ticket is resolved, every review finding is fi
 At a genuine session boundary or approval gate, report only:
 
 1. The completed phase, resulting artifact, and run spend.
-2. Any approval or action Jake must provide.
-3. The exact next invocation, when another session is required.
+2. The new coordinator terminal ID and handoff path, or any approval or action Jake must provide when automatic handoff is blocked.
+3. The exact next invocation only when automatic spawning is unavailable.
 
 During automated implementation, continue through the ticket graph until completion or a concrete blocker that requires Jake.
+
+When the current session's work is done, including after a verified handoff or at an approval gate, end with: `All done here. Should I shut down?`
