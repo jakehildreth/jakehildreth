@@ -173,6 +173,7 @@ Keep commits atomic and focused. Use no more than 5 bullet points in most commit
 
 ### Branching, Approval, and Verification
 
+- When Jake requests an audit before committing, complete that audit before any commit. If a commit already happened, disclose that immediately and fix forward. Do not imply that the requested sequencing was met.
 - Work on a non-main branch. Never push directly to main; assume branch protection. Merge to main only by pull request with a merge commit: `gh pr merge --merge`. The initial commit of a brand-new repository may go straight to main. All other exceptions require asking Jake first.
 - After a successful merge, delete the remote and local versions of the feature branch.
 - Never run `git commit` or `git push` without Jake's explicit approval. Draft the commit message and present it for review first. An approved build phase means Jake explicitly granted a session-scoped commit exemption for the current branch's work. During one, bug-fix `fix:` commits on that branch may proceed without per-commit approval. All other commits, branches, and ambiguous cases require per-commit approval. When unsure whether an exemption is active, ask.
