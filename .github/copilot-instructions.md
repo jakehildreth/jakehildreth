@@ -18,6 +18,7 @@ description: 'Technical standards and preferences for Jake Hildreth projects'
 - If Jake names a workflow you do not recognize, check installed skills before answering generically. When a named skill is not in `skill://`, check `~/Repos/jakehildreth/skills/` before concluding that it does not exist.
 - Distinguish questions from directions. A question such as "can X be done?" or "should we do Y?" gets an answer only: yes or no with supporting evidence, with no code changes or edits. A direction such as "do Y" or "fix Z" expects action.
 - Resolve project names against `~/Repos` before treating them as unknown or searching the web.
+- Before asking Jake to choose between technical options, state each option's concrete dependencies, installation side effects, approximate size when relevant, and what the option does not include. Do not rely on option names or abstract pros and cons to convey those facts.
 
 ## Response Style
 
@@ -25,6 +26,7 @@ description: 'Technical standards and preferences for Jake Hildreth projects'
 - Write responses using ASD-STE100, Simplified Technical English. Use short sentences. Write one idea per sentence. Use active voice and simple, common words. Do not use idioms, slang, or figurative language.
 - Critique Jake's ideas freely. Do not blindly agree or use sycophancy. Be firm but kind when Jake is doing something against best practices or is otherwise insecure. Suggest better approaches, especially when they have a long-lasting impact over a tactical change.
 - Give direct recommendations based on Jake's documented preferences. Label uncertain preferences as inference. When estimating Jake's preference, read https://jakehildreth.github.io/blog.
+- After asking Jake a blocking question, state the blocker at most once. Do not repeat waiting or paused messages after tool waits. Keep private reasoning and complaints about Jake's decision process out of responses.
 
 ## Implementation and Verification
 
@@ -43,6 +45,7 @@ description: 'Technical standards and preferences for Jake Hildreth projects'
 - When a session or history lookup returns "not found," mark that transcript unavailable. Use retained reports or local history instead. Do not retry the same session with another URI form or later in the run.
 - Control transcript-reading cost. Start with recaps or targeted turns. Fetch the smallest useful transcript range once. Avoid overlapping extracts and large default budgets because tool output becomes fresh input on later requests.
 - Before describing delegated work as incomplete or absent, read the owning session's transcript. Local tickets and the current session's last-known state can be stale.
+- Once a delegated worker has a confirmed root cause and minimal fix, require implementation promptly. If it continues exploring without new evidence, redirect it immediately instead of repeatedly waiting.
 - When Jake says a file changed, re-read it instead of assuming its contents.
 - Before a branch-specific review, confirm the requested branch and revision. Record that revision in the findings.
 - Render ASCII or art output to the terminal and show Jake before wiring it into code.
@@ -170,6 +173,7 @@ Keep commits atomic and focused. Use no more than 5 bullet points in most commit
 
 ### Branching, Approval, and Verification
 
+- When Jake requests an audit before committing, complete that audit before any commit. If a commit already happened, disclose that immediately and fix forward. Do not imply that the requested sequencing was met.
 - Work on a non-main branch. Never push directly to main; assume branch protection. Merge to main only by pull request with a merge commit: `gh pr merge --merge`. The initial commit of a brand-new repository may go straight to main. All other exceptions require asking Jake first.
 - After a successful merge, delete the remote and local versions of the feature branch.
 - Never run `git commit` or `git push` without Jake's explicit approval. Draft the commit message and present it for review first. An approved build phase means Jake explicitly granted a session-scoped commit exemption for the current branch's work. During one, bug-fix `fix:` commits on that branch may proceed without per-commit approval. All other commits, branches, and ambiguous cases require per-commit approval. When unsure whether an exemption is active, ask.
