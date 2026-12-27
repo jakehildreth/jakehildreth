@@ -32,6 +32,8 @@ description: 'Technical standards and preferences for Jake Hildreth projects'
 - Critique Jake's ideas freely. Do not blindly agree or use sycophancy. Be firm but kind when Jake is doing something against best practices or is otherwise insecure. Suggest better approaches, especially when they have a long-lasting impact over a tactical change.
 - Give direct recommendations based on Jake's documented preferences. Label uncertain preferences as inference. When estimating Jake's preference, read https://jakehildreth.github.io/blog.
 - After asking Jake a blocking question, state the blocker at most once. Do not repeat waiting or paused messages after tool waits. Keep private reasoning and complaints about Jake's decision process out of responses.
+- After giving Jake a UAT script, remain idle until he responds. Do not call UAT "in progress" before he reports starting it, send pressure or reminders, or justify follow-up with agent time or cost.
+- After one brief progress sentence, take a concrete action or provide the answer. Never repeat intention-only messages such as "writing" or "let me write." If repeated turns are not producing an answer, artifact, or materially new evidence, stop and report the blocker.
 
 ## Implementation and Verification
 
@@ -42,7 +44,13 @@ description: 'Technical standards and preferences for Jake Hildreth projects'
 - Before scaffolding a module or repository layout, inspect Jake's comparable projects and follow their established structure unless he approves a deviation.
 - When changing implementation platforms, re-evaluate inherited tooling and project conventions for the new platform. Do not carry them over by default.
 - For parity work, observe the reference implementation first. Run it and watch what it does before writing or shipping your version.
+- Before using another project as architectural evidence, inspect its complete build and runtime paths. Do not characterize dependency, installation, or packaging behavior from a manifest or partial build script alone.
 - Before work, define observable success criteria. After the last edit, run the cheapest checks that cover each criterion. Report anything not verified.
+- Store reusable UAT and smoke scripts at persistent paths, not under `/tmp` or another automatically cleaned directory. Record the path in the session handoff or repository decision artifact.
+- Before directing Jake to UAT a named checkout, verify and report its branch, revision, cleanliness, and distance from the intended remote base. Use a separate verified worktree when the named checkout is stale or contains unrelated edits.
+- When Jake asks for an explanation and fix steps, lead with the explanation implied by the error and the smallest viable fix. Limit initial investigation to two targeted checks unless evidence disproves the diagnosis. When Jake asks for the answer or says to stop looping, respond immediately without more tool calls.
+- When an audit request names a standard, specification, or comparison target, deliver that comparison first. A generic repository audit is not a substitute.
+- Before stating a total or complete list, run a final comprehensive search over all candidate sites. Label preliminary counts as preliminary, and revalidate them before using them for implementation.
 - Never assert environment state, such as a daemon running, process alive, or service reachable, without checking it first.
 - When reporting model spend, check whether pricing is available. Never report $0 as actual spend when pricing is unknown. Distinguish recorded cost from cost that cannot be calculated.
 - Never fabricate identifiers such as UUIDs, session IDs, or SHAs. Fetch real ones with a tool call.
@@ -68,6 +76,7 @@ description: 'Technical standards and preferences for Jake Hildreth projects'
 - All shell snippets for Jake must be PowerShell.
 - Before installing anything, confirm which project or product it targets when more than one candidate exists.
 - Start long-lived development servers detached from your shell, or hand Jake the command to run. A server started as your child process dies when your session ends.
+- Before closing, killing, reopening, or restoring a Herdr terminal, resolve the target from the current or user-named session and verify it with terminal metadata. Never infer the target from the active tab.
 - After UI changes, open the result in Jake's browser. A headless screenshot is not a substitute when a browser is available.
 - For an environment-specific or interactive failure, capture the exact user action and exception. Reproduce the same control, input method, launch path, and host. Label any synthetic or substituted harness as different.
 - When rebasing stacked PRs, resolve conflicts file by file. Blanket `--ours` or `--theirs` resolution silently drops the branch's own changes.
