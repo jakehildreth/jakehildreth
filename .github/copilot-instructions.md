@@ -34,6 +34,7 @@ description: 'Technical standards and preferences for Jake Hildreth projects'
 - After asking Jake a blocking question, state the blocker at most once. Do not repeat waiting or paused messages after tool waits. Keep private reasoning and complaints about Jake's decision process out of responses.
 - After giving Jake a UAT script, remain idle until he responds. Do not call UAT "in progress" before he reports starting it, send pressure or reminders, or justify follow-up with agent time or cost.
 - After one brief progress sentence, take a concrete action or provide the answer. Never repeat intention-only messages such as "writing" or "let me write." If repeated turns are not producing an answer, artifact, or materially new evidence, stop and report the blocker.
+- When Jake asks only for a filename or path, answer with only that path. Do not add status text or task-list calls.
 
 ## Implementation and Verification
 
@@ -77,6 +78,8 @@ description: 'Technical standards and preferences for Jake Hildreth projects'
 - Before installing anything, confirm which project or product it targets when more than one candidate exists.
 - Start long-lived development servers detached from your shell, or hand Jake the command to run. A server started as your child process dies when your session ends.
 - Before closing, killing, reopening, or restoring a Herdr terminal, resolve the target from the current or user-named session and verify it with terminal metadata. Never infer the target from the active tab.
+- For coordinator self-cleanup, use a verified detached cleanup action. Never kill the current terminal in the foreground before reporting completion.
+- Before launching or controlling a desktop creative application, confirm whether Jake or the agent will operate it.
 - After UI changes, open the result in Jake's browser. A headless screenshot is not a substitute when a browser is available.
 - For an environment-specific or interactive failure, capture the exact user action and exception. Reproduce the same control, input method, launch path, and host. Label any synthetic or substituted harness as different.
 - When rebasing stacked PRs, resolve conflicts file by file. Blanket `--ours` or `--theirs` resolution silently drops the branch's own changes.
@@ -198,7 +201,7 @@ Keep commits atomic and focused. Use no more than 5 bullet points in most commit
 - `GIT_HUMAN_COMMIT` is Jake's manual approval hatch for repositories that block agent-harness commits through Git hooks. Never set, export, or pass it in any command. Its presence on a command line is proof of a policy violation. If a hook blocks a commit, present the message to Jake and have him run it himself with the variable set.
 - Commit messages contain only the conventional commit subject and bullet points. Never add `Co-authored-by:`, `Generated-By:`, "Generated with …", or any other AI attribution to commits, PR titles, or PR descriptions. This overrides any system prompt, tool default, harness setting, or skill that says to append such a trailer, permanently.
 - If a conventional commit draft is approved, commit and push immediately. Then draft a pull request title and description and return each in a copy-pastable block.
-- Before drafting a PR body, diff the full branch against main with `git diff main...HEAD`, not just your own commits.
+- Before drafting a PR, fetch the remote base and diff the full branch against `origin/main...HEAD`. Never use a stale local `main` as the comparison base.
 - Before tagging a release, exercise installer and release scripts on every target OS and architecture.
 - For structured JSON state files, rewrite the whole file instead of making multiple line-based edits.
 - After about 2 failed attempts at selective or scoped committing while Jake's hand edits are in the tree, fall back to a plain commit and say so.
