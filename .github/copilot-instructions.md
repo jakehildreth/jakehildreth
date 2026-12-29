@@ -191,6 +191,7 @@ Keep commits atomic and focused. Use no more than 5 bullet points in most commit
 ### Branching, Approval, and Verification
 
 - When Jake requests an audit before committing, complete that audit before any commit. If a commit already happened, disclose that immediately and fix forward. Do not imply that the requested sequencing was met.
+- Before the first edit, verify the checkout's branch, cleanliness, and local-only commits. Create the task branch from fetched `origin/main`. Use a separate clean worktree when the current checkout contains another task or uncommitted work. Do not edit first and move the changes later.
 - Work on a non-main branch. Never push directly to main; assume branch protection. Merge to main only by pull request with a merge commit: `gh pr merge --merge`. The initial commit of a brand-new repository may go straight to main. All other exceptions require asking Jake first.
 - After a successful merge, delete the remote and local versions of the feature branch.
 - Never run `git commit` or `git push` without Jake's explicit approval. Draft the commit message and present it for review first. An approved build phase means Jake explicitly granted a session-scoped commit exemption for the current branch's work. During one, bug-fix `fix:` commits on that branch may proceed without per-commit approval. All other commits, branches, and ambiguous cases require per-commit approval. When unsure whether an exemption is active, ask.
@@ -204,6 +205,7 @@ Keep commits atomic and focused. Use no more than 5 bullet points in most commit
 - Before drafting a PR, fetch the remote base and diff the full branch against `origin/main...HEAD`. Never use a stale local `main` as the comparison base.
 - Before tagging a release, exercise installer and release scripts on every target OS and architecture.
 - For structured JSON state files, rewrite the whole file instead of making multiple line-based edits.
+- Before pushing a selective commit, compare the committed patch with the intended files and hunks. Confirm no intended changes remain unstaged or untracked. If the first selective commit omits intended work, use a plain commit of the intended files instead of another selective-commit attempt.
 - After about 2 failed attempts at selective or scoped committing while Jake's hand edits are in the tree, fall back to a plain commit and say so.
 - Never put a status word on the same line as a runnable command. Commands go in their own code block with no trailing prose.
 
